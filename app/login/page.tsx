@@ -50,50 +50,77 @@ export default function AuthPage() {
   const setError = (text: string) => setMsg({ type: "err", text });
   const setOk = (text: string) => setMsg({ type: "ok", text });
 
+  // ✅ LOGIN (with debug)
   const signIn = async () => {
     setMsg(null);
     setLoading(true);
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
+    const trimmedEmail = email.trim();
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: trimmedEmail,
       password,
     });
+
+    // ✅ debug
+    console.log("LOGIN RESULT:", { data, error });
+    if (error) alert(error.message);
 
     setLoading(false);
 
     if (error) return setError("❌ " + error.message);
-    router.push("/dashboard");
+
+    router.replace("/dashboard");
   };
 
+  // ✅ SIGNUP
   const signUp = async () => {
     setMsg(null);
     setLoading(true);
 
-    const { error } = await supabase.auth.signUp({
-      email: email.trim(),
+    const trimmedEmail = email.trim();
+
+    const { data, error } = await supabase.auth.signUp({
+      email: trimmedEmail,
       password,
+      // options: { emailRedirectTo: `${location.origin}/auth/callback` } // optional
     });
+
+    console.log("SIGNUP RESULT:", { data, error });
 
     setLoading(false);
 
     if (error) return setError("❌ " + error.message);
 
-    setOk("✅ Account created — you can log in now.");
+    // ⚠️ If email confirmation is enabled, user must confirm email before login
+    setOk("✅ Account created — check your email (if confirmation is enabled), then log in.");
     setMode("login");
   };
 
+  // ✅ RESET PASSWORD
   const resetPassword = async () => {
     setMsg(null);
     setLoading(true);
 
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      // ✅ Better: set this from env in production
-      redirectTo: "http://localhost:3000/update-password",
-    });
+    const trimmedEmail = email.trim();
+
+    // ✅ Better for prod: NEXT_PUBLIC_SITE_URL=https://your-domain.vercel.app
+    const siteUrl =
+      process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+
+    const { data, error } = await supabase.auth.resetPasswordForEmail(
+      trimmedEmail,
+      {
+        redirectTo: `${siteUrl}/update-password`,
+      }
+    );
+
+    console.log("RESET RESULT:", { data, error });
 
     setLoading(false);
 
     if (error) return setError("❌ " + error.message);
+
     setOk("📩 Check your email to reset your password.");
   };
 
@@ -123,7 +150,7 @@ export default function AuthPage() {
             className="inline-flex items-center gap-2 rounded-full border bg-white/70 px-4 py-2 shadow-sm"
             style={{ borderColor: "rgba(2,6,23,.08)" }}
           >
-           
+            {/* (optional) put a small label here */}
           </div>
         </div>
 
@@ -213,7 +240,9 @@ export default function AuthPage() {
                 <div className="relative">
                   <input
                     type={showPass ? "text" : "password"}
-                    autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                    autoComplete={
+                      mode === "signup" ? "new-password" : "current-password"
+                    }
                     placeholder="••••••••"
                     className="w-full rounded-2xl border bg-white px-4 py-3 pr-12 text-sm outline-none transition focus:ring-4"
                     style={{
@@ -253,7 +282,8 @@ export default function AuthPage() {
                   ? "Create account"
                   : "Send reset email"}
               </span>
-              <span className="absolute inset-0 opacity-0 transition group-hover:opacity-100"
+              <span
+                className="absolute inset-0 opacity-0 transition group-hover:opacity-100"
                 style={{
                   background:
                     "linear-gradient(135deg, rgba(0,181,226,1), rgba(0,98,155,1))",
@@ -317,7 +347,7 @@ export default function AuthPage() {
 
             {/* Tiny footer */}
             <div className="pt-1 text-center text-xs text-slate-500">
-              Built with <span className="font-semibold">Love</span> 
+              Built with <span className="font-semibold">Love</span>
             </div>
           </form>
         </div>

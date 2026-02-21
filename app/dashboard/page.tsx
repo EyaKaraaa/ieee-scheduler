@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { ensureProfile, Profile } from "@/lib/ensureProfile";
 
+
 const BRAND = {
   ieeeBlue: "#00629B",
   deepNavy: "#0B1F3A",
@@ -31,21 +32,50 @@ export default function DashboardPage() {
     return a+( b+ k+l).slice(0, 2);
   }, [profile?.email]);
 
-  useEffect(() => {
-    const run = async () => {
+ useEffect(() => {
+  const run = async () => {
+    setLoading(true);
+
+    // 1) ✅ check session first (this never needs profiles table)
+    const { data: sessionData, error: sessionErr } = await supabase.auth.getSession();
+    console.log("DASHBOARD SESSION:", sessionData, sessionErr);
+
+    if (!sessionData.session) {
+      router.replace("/login");
+      return;
+    }
+
+    // 2) ✅ now ensure profile (can fail because of RLS/table issues)
+    try {
       const prof = await ensureProfile();
+      console.log("ENSURE PROFILE:", prof);
 
       if (!prof) {
-        router.replace("/login");
-        return;
+        // fallback minimal profile from session (so dashboard still opens)
+        setProfile({
+          id: sessionData.session.user.id,
+          email: sessionData.session.user.email ?? "",
+          role: "webmaster", // default role (بدّلها كيف تحب)
+        } as any);
+      } else {
+        setProfile(prof);
       }
+    } catch (e) {
+      console.log("ENSURE PROFILE ERROR:", e);
 
-      setProfile(prof);
-      setLoading(false);
-    };
+      // fallback profile so you don't get stuck
+      setProfile({
+        id: sessionData.session.user.id,
+        email: sessionData.session.user.email ?? "",
+        role: "webmaster",
+      } as any);
+    }
 
-    run();
-  }, [router]);
+    setLoading(false);
+  };
+
+  run();
+}, [router]);
 
   const logout = async () => {
     await supabase.auth.signOut();

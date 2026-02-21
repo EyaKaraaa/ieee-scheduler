@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { ensureProfile, Profile } from "@/lib/ensureProfile";
-
+export const dynamic = "force-dynamic";
 type ReqRow = {
   id: string;
   group_name: string | null;
